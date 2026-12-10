@@ -5,7 +5,7 @@ let db=initial();try{db=JSON.parse(localStorage.getItem('amore-v1'))||db}catch(e
 let page='Dashboard', edit=null, month=today().slice(0,7);
 const tasks=['Konfirmasi pesanan','Persiapan bahan','Produksi','Kartu ucapan','Packing','Kurir','Diterima'];
 const pages=['Dashboard','Pesanan','Pelanggan','Produksi & Pengiriman','Produk & HPP','Stok','Pengeluaran','Keuangan','Backup'];
-function save(){try{localStorage.setItem('amore-v1',JSON.stringify(db));return true}catch(err){alert('Gagal menyimpan data. Buat backup.');return false}}
+function save(){if(window.amoreCloud?.active){window.amoreCloud.enqueue(db);return true}try{localStorage.setItem('amore-v1',JSON.stringify(db));return true}catch(err){alert('Gagal menyimpan data. Buat backup.');return false}}
 function go(p){page=p;edit=null;render()}
 function field(label,name,val='',type='text',extra=''){return '<label>'+e(label)+'<input name="'+name+'" type="'+type+'" value="'+e(val)+'" '+extra+'></label>'}
 function area(label,name,val=''){return '<label>'+e(label)+'<textarea name="'+name+'">'+e(val)+'</textarea></label>'}
@@ -46,4 +46,5 @@ else if(f.id==='expenseForm')db.expenses.push({...d,id:id(),amount:+d.amount});
 else if(f.id==='stockForm')db.stock.push({...d,id:id(),qty:+d.qty,min:+d.min});
 else if(f.id==='calcForm'){const a=d.costs.split('\n').filter(x=>x.trim()).map(Number);$('calcResult').textContent=a.length&&a.every(x=>Number.isFinite(x)&&x>=0)?'HPP per unit: '+money(Math.ceil(a.reduce((s,x)=>s+x,0)/+d.yield)):'Masukkan angka biaya yang valid.';return}save();render()})
 document.addEventListener('change',async ev=>{const t=ev.target;if(t.id==='period'){month=t.value;render()}if(t.dataset.task!==undefined){const o=db.orders.find(x=>x.id===t.dataset.order);o.tasks[+t.dataset.task]=t.checked;save()}if(t.id==='restore'&&t.files[0]){try{const data=JSON.parse(await t.files[0].text());if(!['orders','products','expenses','stock'].every(k=>Array.isArray(data[k])))throw Error();if(confirm('Ganti semua data lokal?')){db=data;save();render()}}catch(err){alert('Backup tidak valid.')}}});
+window.amoreApp={getData:()=>db,setData:data=>{db=data;edit=null;render()},render,initial};
 render();
