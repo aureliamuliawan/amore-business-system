@@ -51,10 +51,10 @@ function download(name,content,type){const u=URL.createObjectURL(new Blob([conte
 function invoicePayment(o){return o.status==='Batal'?'BATAL':num(o.paid)>bill(o)?'KELEBIHAN BAYAR':num(o.paid)===bill(o)?'LUNAS':num(o.paid)>0?'DP / SEBAGIAN DIBAYAR':'BELUM BAYAR'}
 let invoicePdfUrl=null;
 function saveInvoicePDF(button){
-const sheet=document.querySelector('.invoice-sheet'),o=db.orders.find(x=>x.id===sheet?.dataset.order);if(!o)return;
+const sheet=document.querySelector('.invoice-sheet'),o=db.orders.find(x=>x.id===sheet?.dataset.order);if(!o){alert('Invoice tidak ditemukan. Buka kembali invoice dari menu Pesanan.');return;}
 button.disabled=true;
 try{
-if(!window.jspdf?.jsPDF)throw Error('Komponen PDF belum tersedia. Gunakan Print Invoice / Simpan sebagai PDF.');
+if(!window.jspdf?.jsPDF){alert('Komponen PDF gagal dimuat. Buka website di Chrome dan refresh, atau gunakan Print Invoice lalu Simpan sebagai PDF.');return;}
 const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),ref='AMR-'+o.id.slice(0,8).toUpperCase(),filename='AMORE-'+ref+'.pdf';
 let y=19;
 function color(hex){pdf.setTextColor(hex)}
@@ -71,7 +71,8 @@ for(const i of [...o.items,{name:'Delivery Fee',qty:1,price:shippingFinal(o)}]){
 line();for(const [label,value] of shippingRows(o))pair(label,value,label==='Total tagihan'||label==='Sisa pembayaran');y+=3;
 para('Apabila terdapat biaya pengiriman tambahan, biaya tersebut akan ditagihkan secara terpisah.',9);
 room(24);y+=6;line();para('Thank you for your order!',12);para('@madebyamore.id | 0818-0608-6280',9);
-const blob=pdf.output('blob');if(invoicePdfUrl)URL.revokeObjectURL(invoicePdfUrl);invoicePdfUrl=URL.createObjectURL(blob);sheet.querySelector('.pdf-ready')?.remove();const links=document.createElement('div');links.className='no-print pdf-ready';const dl=document.createElement('a');dl.href=invoicePdfUrl;dl.download=filename;dl.textContent='Unduh PDF';const view=document.createElement('a');view.href=invoicePdfUrl;view.target='_blank';view.rel='noopener';view.textContent='Buka PDF (jika unduhan tidak otomatis)';links.append(dl,document.createTextNode(' | '),view);sheet.append(links);dl.click();
+const blob=pdf.output('blob');if(invoicePdfUrl)URL.revokeObjectURL(invoicePdfUrl);invoicePdfUrl=URL.createObjectURL(blob);sheet.querySelector('.pdf-ready')?.remove();const links=document.createElement('div');links.className='no-print pdf-ready';links.style.cssText='padding:12px;border:1px solid #d8c9b6;display:flex;flex-wrap:wrap;gap:12px;align-items:center';const file=new File([blob],filename,{type:'application/pdf'});const dl=document.createElement('a');dl.href=invoicePdfUrl;dl.download=filename;dl.textContent='Download PDF';const view=document.createElement('a');view.href=invoicePdfUrl;view.target='_blank';view.rel='noopener';view.textContent='Buka PDF';const share=document.createElement('button');share.type='button';share.textContent='Bagikan / Simpan PDF';share.onclick=async()=>{try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:filename})}else{alert('Berbagi file tidak didukung browser ini. Gunakan Download PDF atau buka di Chrome.')}}catch(err){if(err.name!=='AbortError')alert('Tidak bisa berbagi PDF: '+err.message)}};const info=document.createElement('p');info.textContent='PDF siap. Di HP gunakan Bagikan / Simpan PDF, atau Download PDF. Jika dibuka dari aplikasi chat, gunakan Chrome.';links.append(dl,view,share,info);sheet.append(links);links.scrollIntoView({block:'nearest'});if(navigator.canShare?.({files:[file]})){share.onclick()}else{dl.click()}
+
 }catch(err){alert('PDF gagal dibuat: '+err.message)}finally{button.disabled=false}
 }
 function printInvoice(){const previous=document.title;const ref=document.querySelector('.inv-head p')?.textContent||'Invoice';document.title='AMORE-'+ref;window.print();document.title=previous}
