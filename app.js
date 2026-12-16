@@ -68,19 +68,31 @@ const sheet=document.querySelector('.invoice-sheet'),o=db.orders.find(x=>x.id===
 if(!o){alert('Buka kembali invoice dari menu Pesanan.');return}
 if(!window.html2canvas){alert('Fitur gambar belum siap. Refresh halaman lalu coba lagi.');return}
 const filename='AMORE-AMR-'+o.id.slice(0,8).toUpperCase()+'.jpg';
-const old=button.textContent;button.disabled=true;button.textContent='Menyimpan JPG...';
+const old=button.textContent,logo=sheet.querySelector('.inv-logo'),originalLogo=logo?.getAttribute('src');
+button.disabled=true;button.textContent='Menyimpan JPG...';
 try{
+if(logo){logo.src=await rasterInvoiceLogo();await logo.decode();}
 const images=[...sheet.querySelectorAll('img')];
 await Promise.all(images.map(img=>img.decode()));
 if(document.fonts)await document.fonts.ready;
-const canvas=await window.html2canvas(sheet,{scale:4,backgroundColor:'#ffffff',width:989,height:683,windowWidth:989,windowHeight:683,scrollX:0,scrollY:0,useCORS:true,logging:false});
+const rect=sheet.getBoundingClientRect();
+const captureWidth=Math.max(document.documentElement.scrollWidth,Math.ceil(rect.right+window.scrollX),989);
+const captureHeight=Math.max(document.documentElement.scrollHeight,Math.ceil(rect.bottom+window.scrollY),683);
+const canvas=await window.html2canvas(sheet,{
+ scale:4,backgroundColor:'#ffffff',width:989,height:683,
+ windowWidth:captureWidth,windowHeight:captureHeight,
+ scrollX:0,scrollY:0,useCORS:true,logging:false
+});
 if(canvas.width!==3956||canvas.height!==2732)throw Error('Ukuran JPG belum sesuai 3.956 × 2.732 px.');
 const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar JPG kosong.')),'image/jpeg',0.98));
 const url=URL.createObjectURL(blob),link=document.createElement('a');
 link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
 setTimeout(()=>URL.revokeObjectURL(url),10000);
 }catch(err){alert('Gagal menyimpan JPG: '+err.message)}
-finally{button.disabled=false;button.textContent=old}
+finally{
+if(logo&&originalLogo)logo.setAttribute('src',originalLogo);
+button.disabled=false;button.textContent=old;
+}
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.page){go(b.dataset.page);return}if(b.id==='applyRoyal'){applyDecemberHpp();return}if(b.hasAttribute('data-anchor')||b.hasAttribute('data-default-cost')){const row=b.closest('.item'),p=db.products.find(p=>p.id===row.querySelector('[name=product]').value);const cost=b.hasAttribute('data-anchor')?anchorCosts[p.id]:p.cost;if(b.hasAttribute('data-anchor')&&cost===undefined){alert('HPP Anchor tidak tersedia untuk produk ini.');return}row.querySelector('[name=itemCost]').value=cost??'';return}if(b.id==='parse')parse();if(b.id==='addItem'){$('items').insertAdjacentHTML('beforeend',itemRow());refreshPaymentPreview()}if(b.hasAttribute('data-remove')&&document.querySelectorAll('.item').length>1){b.closest('.item').remove();refreshPaymentPreview()}const k=b.dataset.id;if(b.dataset.action==='deleteOrder'||b.dataset.action==='deleteCustomer'){const matches=b.dataset.action==='deleteOrder'?db.orders.filter(o=>o.id===k):db.orders.filter(o=>(o.phone||o.id)===k);if(!matches.length)return;const label=b.dataset.action==='deleteOrder'?'pesanan '+matches[0].name:'pelanggan '+matches[0].name+' beserta '+matches.length+' pesanan';if(!confirm('Hapus '+label+' secara permanen? Riwayat, kalender, dan laporan keuangan akan ikut berubah. Untuk pesanan batal yang benar-benar terjadi, gunakan status Batal.'))return;const before=db.orders;const ids=new Set(matches.map(o=>o.id));db.orders=before.filter(o=>!ids.has(o.id));if(!save()){db.orders=before;return}edit=null;render();return}if(b.dataset.action==='edit'){page='Pesanan';edit=k;render()}if(b.dataset.action==='product'){const p=db.products.find(x=>x.id===k),v=prompt('Harga jual',p.price),c=prompt('HPP per unit (kosong jika belum diketahui)',p.cost??'');if(v!==null&&c!==null&&v.trim()&&Number.isFinite(+v)&&+v>=0&&(c.trim()===''||(Number.isFinite(+c)&&+c>=0))){p.price=+v;p.cost=c.trim()===''?null:+c;save();render()}}if(b.dataset.action==='stock'){const s=db.stock.find(x=>x.id===k),v=prompt('Jumlah stok saat ini',s.qty);if(v!==null&&v.trim()&&Number.isFinite(+v)&&+v>=0){s.qty=+v;save();render()}}if(b.dataset.action==='card'){const o=db.orders.find(x=>x.id===k);$('app').innerHTML='<section><div class="greeting"><small>AMORÈ · CAKE & DESSERT</small><h2>'+e(o.card||'With Love')+'</h2><p>To: '+e(o.to)+'</p><p>From: '+e(o.from)+'</p></div><p class="no-print"><button onclick="window.print()">Cetak / PDF</button></p></section>'}if(b.dataset.action==='invoice'){
 const o=db.orders.find(x=>x.id===k);
