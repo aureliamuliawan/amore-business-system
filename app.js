@@ -54,15 +54,13 @@ let invoiceLogoPngPromise=null;
 function rasterInvoiceLogo(){
  if(!invoiceLogoPngPromise)invoiceLogoPngPromise=(async()=>{
   const image=new Image();image.src=invoiceLogoSource;await image.decode();
-  const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=1220;
+  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=610;
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Logo tidak dapat disiapkan.');
-  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0,720,610);
   return canvas.toDataURL('image/png');
  })().catch(err=>{invoiceLogoPngPromise=null;throw err});
  return invoiceLogoPngPromise;
 }
-let invoiceImage=null;
-function clearInvoiceImage(){if(invoiceImage)URL.revokeObjectURL(invoiceImage.url);invoiceImage=null}
 async function exportInvoiceImage(button,mode){
 const sheet=document.querySelector('.invoice-sheet'),o=db.orders.find(x=>x.id===sheet?.dataset.order);if(!o){alert('Buka kembali invoice dari menu Pesanan.');return}
 const filename='AMORE-AMR-'+o.id.slice(0,8).toUpperCase()+'.png';
@@ -75,25 +73,15 @@ clearInvoiceImage();
 frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;pointer-events:none';document.body.append(frame);
 const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><base href="'+e(document.baseURI)+'"><style>'+[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n')+'\nhtml,body{margin:0!important;padding:0!important;background:white!important;display:block!important;width:794px!important;height:auto!important;min-height:0!important}.invoice-sheet{box-sizing:border-box!important;width:794px!important;max-width:none!important;margin:0!important;padding:36px!important;box-shadow:none!important;border:0!important;border-radius:0!important;background:white!important;color:#422b22!important}.invoice-sheet .scroll{overflow:visible!important}.invoice-sheet table{width:100%!important;table-layout:auto!important}.invoice-sheet th,.invoice-sheet td{overflow-wrap:normal!important;word-break:normal!important}.invoice-sheet th:nth-child(2),.invoice-sheet td:nth-child(2),.invoice-sheet th:last-child,.invoice-sheet td:last-child{white-space:nowrap!important}.invoice-sheet .inv-summary{max-width:none!important}.no-print{display:none!important}</style></head><body></body></html>');doc.close();
 const clone=doc.importNode(sheet,true);clone.querySelectorAll('.no-print').forEach(x=>x.remove());doc.body.append(clone);
-const clonedLogo=clone.querySelector('.inv-logo');
-if(!clonedLogo)throw Error('Logo invoice tidak ditemukan.');
-// Keep the logo's space in the layout, but exclude it from html2canvas.
-// We paint the logo onto the final canvas exactly once below.
-const logoRect=clonedLogo.getBoundingClientRect();
-const sheetRect=clone.getBoundingClientRect();
-const logoLeft=logoRect.left-sheetRect.left,logoTop=logoRect.top-sheetRect.top;
-const logoWidth=logoRect.width,logoHeight=logoRect.height;
-const logoPlaceholder=doc.createElement('div');
-logoPlaceholder.className='inv-logo';
-logoPlaceholder.style.cssText='display:block;width:'+logoWidth+'px;height:'+logoHeight+'px;max-width:100%;';
-clonedLogo.replaceWith(logoPlaceholder);
+const logoNodes=clone.querySelectorAll('.inv-logo');
+if(logoNodes.length!==1)throw Error('Invoice harus memiliki tepat satu logo.');
+const clonedLogo=logoNodes[0];
+clonedLogo.src=await rasterInvoiceLogo();
+clonedLogo.removeAttribute('srcset');
+await clonedLogo.decode();
 if(doc.fonts)await doc.fonts.ready;
 const height=Math.ceil(clone.getBoundingClientRect().height);frame.style.height=Math.max(1123,height)+'px';
 const canvas=await window.html2canvas(clone,{scale:2,backgroundColor:'#ffffff',width:794,height,windowWidth:794,windowHeight:Math.max(1123,height),scrollX:0,scrollY:0,useCORS:true,logging:false});
-const logoImage=new Image();logoImage.src=await rasterInvoiceLogo();await logoImage.decode();
-const scaleX=canvas.width/794,scaleY=canvas.height/height;
-const ctx=canvas.getContext('2d');if(!ctx)throw Error('Gambar invoice tidak dapat disiapkan.');
-ctx.drawImage(logoImage,logoLeft*scaleX,logoTop*scaleY,logoWidth*scaleX,logoHeight*scaleY);
 const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar kosong.')),'image/png'));
 invoiceImage={sheet,url:URL.createObjectURL(blob),file:new File([blob],filename,{type:'image/png'})};
 }
