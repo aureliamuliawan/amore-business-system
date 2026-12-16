@@ -50,6 +50,8 @@ function parse(){const s=$('chat').value,f=$('orderForm'),get=r=>s.match(r)?.[1]
 function download(name,content,type){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function invoicePayment(o){return o.status==='Batal'?'BATAL':num(o.paid)>bill(o)?'KELEBIHAN BAYAR':num(o.paid)===bill(o)?'LUNAS':num(o.paid)>0?'DP / SEBAGIAN DIBAYAR':'BELUM BAYAR'}
 const invoiceLogoSource="data:image/svg+xml;charset=utf-8,%3Csvg%20width%3D%22720%22%20height%3D%22610%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20720%20610%22%3E%3Cg%20fill%3D%22%23633515%22%20fill-rule%3D%22evenodd%22%3E%3Cpath%20d%3D%22M449%2C357%20488%2C448%20493%2C477%20487%2C494%20476%2C506%20460%2C513%20441%2C516%20617%2C516%20579%2C503%20557%2C483%20532%2C441%20496%2C359Z%20M243%2C277%20234%2C273%20155%2C423%20118%2C483%2091%2C507%2061%2C516%20210%2C516%20187%2C510%20167%2C495%20160%2C482%20158%2C459%20171%2C420Z%20M357%2C31%20341%2C27%20310%2C27%20324%2C33%20336%2C47%20340%2C61%20339%2C79%20244%2C253%20252%2C259%20344%2C86%20402%2C223%20445%2C223%20370%2C42Z%20M25%2C340%2034%2C367%2055%2C392%2081%2C407%20109%2C413%2070%2C399%2050%2C382%2034%2C357%2029%2C325%2041%2C289%2062%2C265%2092%2C248%20122%2C242%20158%2C243%20196%2C252%20365%2C328%20414%2C342%20463%2C349%20510%2C349%20568%2C341%20634%2C322%20691%2C296%20652%2C313%20577%2C334%20513%2C342%20455%2C340%20419%2C334%20366%2C318%20236%2C256%20198%2C242%20164%2C235%20133%2C234%2095%2C241%2058%2C261%2042%2C278%2031%2C297%2025%2C319Z%22%2F%3E%3Ctext%20x%3D%22348%22%20y%3D%22296%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2269%22%20letter-spacing%3D%2212%22%3EMOR%C3%88%3C%2Ftext%3E%3Ctext%20x%3D%22360%22%20y%3D%22586%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2234%22%20letter-spacing%3D%226%22%3ECAKES%20%26amp%3B%20DESSERTS%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E";
+let invoiceImage=null;
+function clearInvoiceImage(){if(invoiceImage?.url)URL.revokeObjectURL(invoiceImage.url);invoiceImage=null;}
 let invoiceLogoPngPromise=null;
 function rasterInvoiceLogo(){
  if(!invoiceLogoPngPromise)invoiceLogoPngPromise=(async()=>{
@@ -76,9 +78,6 @@ const clone=doc.importNode(sheet,true);clone.querySelectorAll('.no-print').forEa
 const logoNodes=clone.querySelectorAll('.inv-logo');
 if(logoNodes.length!==1)throw Error('Invoice harus memiliki tepat satu logo.');
 const clonedLogo=logoNodes[0];
-const logoRect=clonedLogo.getBoundingClientRect();
-const sheetRect=clone.getBoundingClientRect();
-const logoBox={x:logoRect.left-sheetRect.left,y:logoRect.top-sheetRect.top,w:112,h:95};
 const placeholder=doc.createElement('div');
 placeholder.style.cssText='display:block!important;flex:none!important;width:120px!important;min-width:120px!important;height:95px!important;max-height:95px!important;';
 clonedLogo.replaceWith(placeholder);
@@ -87,6 +86,9 @@ logoWrap.style.cssText='display:flex!important;align-items:center!important;just
 const headRight=clone.querySelector('.inv-head>div:last-child');
 headRight.style.cssText='flex:1!important;min-width:0!important;text-align:right!important;';
 clone.querySelector('.inv-head').style.cssText='display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important;border-bottom:2px solid #b99a67!important;padding:16px 0 24px!important;';
+const logoRect=placeholder.getBoundingClientRect();
+const sheetRect=clone.getBoundingClientRect();
+const logoBox={x:logoRect.left-sheetRect.left+4,y:logoRect.top-sheetRect.top,w:112,h:95};
 if(doc.fonts)await doc.fonts.ready;
 const height=Math.ceil(clone.getBoundingClientRect().height);frame.style.height=Math.max(1123,height)+'px';
 const canvas=await window.html2canvas(clone,{scale:2,backgroundColor:'#ffffff',width:794,height,windowWidth:794,windowHeight:Math.max(1123,height),scrollX:0,scrollY:0,useCORS:true,logging:false});
