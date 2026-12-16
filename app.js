@@ -77,14 +77,24 @@ const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html><head
 const clone=doc.importNode(sheet,true);clone.querySelectorAll('.no-print').forEach(x=>x.remove());doc.body.append(clone);
 const clonedLogo=clone.querySelector('.inv-logo');
 if(!clonedLogo)throw Error('Logo invoice tidak ditemukan.');
-clonedLogo.src=await rasterInvoiceLogo();
-clonedLogo.removeAttribute('srcset');
-clonedLogo.style.cssText='display:block;width:150px;height:auto;max-width:100%;object-fit:contain;';
-await clonedLogo.decode();
-await Promise.all([...clone.querySelectorAll('img')].map(img=>img.decode()));if(doc.fonts)await doc.fonts.ready;
+// Keep the logo's space in the layout, but exclude it from html2canvas.
+// We paint the logo onto the final canvas exactly once below.
+const logoRect=clonedLogo.getBoundingClientRect();
+const sheetRect=clone.getBoundingClientRect();
+const logoLeft=logoRect.left-sheetRect.left,logoTop=logoRect.top-sheetRect.top;
+const logoWidth=logoRect.width,logoHeight=logoRect.height;
+const logoPlaceholder=doc.createElement('div');
+logoPlaceholder.className='inv-logo';
+logoPlaceholder.style.cssText='display:block;width:'+logoWidth+'px;height:'+logoHeight+'px;max-width:100%;';
+clonedLogo.replaceWith(logoPlaceholder);
+if(doc.fonts)await doc.fonts.ready;
 const height=Math.ceil(clone.getBoundingClientRect().height);frame.style.height=Math.max(1123,height)+'px';
 const canvas=await window.html2canvas(clone,{scale:2,backgroundColor:'#ffffff',width:794,height,windowWidth:794,windowHeight:Math.max(1123,height),scrollX:0,scrollY:0,useCORS:true,logging:false});
-// The embedded PNG logo is already part of the cloned invoice; do not draw a second copy.\nconst blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar kosong.')),'image/png'));
+const logoImage=new Image();logoImage.src=await rasterInvoiceLogo();await logoImage.decode();
+const scaleX=canvas.width/794,scaleY=canvas.height/height;
+const ctx=canvas.getContext('2d');if(!ctx)throw Error('Gambar invoice tidak dapat disiapkan.');
+ctx.drawImage(logoImage,logoLeft*scaleX,logoTop*scaleY,logoWidth*scaleX,logoHeight*scaleY);
+const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar kosong.')),'image/png'));
 invoiceImage={sheet,url:URL.createObjectURL(blob),file:new File([blob],filename,{type:'image/png'})};
 }
 const img=invoiceImage;
