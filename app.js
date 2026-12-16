@@ -79,20 +79,12 @@ const clonedLogo=clone.querySelector('.inv-logo');
 if(!clonedLogo)throw Error('Logo invoice tidak ditemukan.');
 clonedLogo.src=await rasterInvoiceLogo();
 clonedLogo.removeAttribute('srcset');
+clonedLogo.style.cssText='display:block;width:150px;height:auto;max-width:100%;object-fit:contain;';
 await clonedLogo.decode();
 await Promise.all([...clone.querySelectorAll('img')].map(img=>img.decode()));if(doc.fonts)await doc.fonts.ready;
 const height=Math.ceil(clone.getBoundingClientRect().height);frame.style.height=Math.max(1123,height)+'px';
 const canvas=await window.html2canvas(clone,{scale:2,backgroundColor:'#ffffff',width:794,height,windowWidth:794,windowHeight:Math.max(1123,height),scrollX:0,scrollY:0,useCORS:true,logging:false});
-// Draw the embedded raster logo at its exact layout position as a capture fallback.
-const logoRect=clonedLogo.getBoundingClientRect(),sheetRect=clone.getBoundingClientRect();
-const scaleX=canvas.width/794,scaleY=canvas.height/height;
-const dx=(logoRect.left-sheetRect.left)*scaleX,dy=(logoRect.top-sheetRect.top)*scaleY;
-const dw=logoRect.width*scaleX,dh=logoRect.height*scaleY;
-if(dw<=0||dh<=0)throw Error('Ukuran logo tidak valid.');
-const context=canvas.getContext('2d');if(!context)throw Error('Gambar invoice tidak dapat disiapkan.');
-context.save();context.fillStyle='#ffffff';context.fillRect(dx,dy,dw,dh);
-context.drawImage(clonedLogo,dx,dy,dw,dh);context.restore();
-const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar kosong.')),'image/png'));
+// The embedded PNG logo is already part of the cloned invoice; do not draw a second copy.\nconst blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar kosong.')),'image/png'));
 invoiceImage={sheet,url:URL.createObjectURL(blob),file:new File([blob],filename,{type:'image/png'})};
 }
 const img=invoiceImage;
