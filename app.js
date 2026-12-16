@@ -73,9 +73,9 @@ try{
 const images=[...sheet.querySelectorAll('img')];
 await Promise.all(images.map(img=>img.decode()));
 if(document.fonts)await document.fonts.ready;
-const canvas=await window.html2canvas(sheet,{scale:1,backgroundColor:'#ffffff',width:989,height:683,windowWidth:989,windowHeight:683,scrollX:0,scrollY:0,useCORS:true,logging:false});
-if(canvas.width!==989||canvas.height!==683)throw Error('Ukuran invoice belum sesuai 989 × 683 px.');
-const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar JPG kosong.')),'image/jpeg',0.95));
+const canvas=await window.html2canvas(sheet,{scale:4,backgroundColor:'#ffffff',width:989,height:683,windowWidth:989,windowHeight:683,scrollX:0,scrollY:0,useCORS:true,logging:false});
+if(canvas.width!==3956||canvas.height!==2732)throw Error('Ukuran JPG belum sesuai 3.956 × 2.732 px.');
+const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar JPG kosong.')),'image/jpeg',0.98));
 const url=URL.createObjectURL(blob),link=document.createElement('a');
 link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
 setTimeout(()=>URL.revokeObjectURL(url),10000);
