@@ -79,11 +79,16 @@ if(logo){logo.src=await rasterInvoiceLogo();await logo.decode();}
 const images=[...sheet.querySelectorAll('img')];
 await Promise.all(images.map(img=>img.decode()));
 if(document.fonts)await document.fonts.ready;
-const rect=sheet.getBoundingClientRect(),multi=sheet.classList.contains('invoice-multi');
-const exportWidth=multi?Math.ceil(rect.width):989,exportHeight=multi?Math.ceil(rect.height):683;
+const multi=sheet.classList.contains('invoice-multi');
+const oldHeight=sheet.style.height,oldOverflow=sheet.style.overflow,oldMinHeight=sheet.style.minHeight;
+if(multi){sheet.style.setProperty('height','auto','important');sheet.style.setProperty('min-height','683px','important');sheet.style.setProperty('overflow','visible','important');}
+const rect=sheet.getBoundingClientRect(),footer=sheet.querySelector('.inv-footer'),footerRect=footer?.getBoundingClientRect();
+const footerBottom=footerRect?Math.ceil(footerRect.bottom-rect.top+34):Math.ceil(rect.height);
+const exportWidth=multi?Math.ceil(rect.width):989,exportHeight=multi?Math.max(Math.ceil(rect.height),footerBottom):683;
 const captureWidth=Math.max(document.documentElement.scrollWidth,Math.ceil(rect.right+window.scrollX),exportWidth);
 const captureHeight=Math.max(document.documentElement.scrollHeight,Math.ceil(rect.bottom+window.scrollY),exportHeight);
 const canvas=await window.html2canvas(sheet,{scale:4,backgroundColor:'#ffffff',width:exportWidth,height:exportHeight,windowWidth:captureWidth,windowHeight:captureHeight,scrollX:0,scrollY:0,useCORS:true,logging:false});
+if(multi){sheet.style.height=oldHeight;sheet.style.overflow=oldOverflow;sheet.style.minHeight=oldMinHeight;}
 if(canvas.width!==exportWidth*4||canvas.height!==exportHeight*4)throw Error('Ukuran JPG hasil ekspor tidak sesuai.');
 const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Gambar JPG kosong.')),'image/jpeg',0.98));
 const url=URL.createObjectURL(blob),link=document.createElement('a');
